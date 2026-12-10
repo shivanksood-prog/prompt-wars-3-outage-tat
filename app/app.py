@@ -55,9 +55,13 @@ def _refresh(lookback_hours: int = 6):
 
 
 # ── Background refresh thread ──
-# Night pause 23:00-04:30 IST (Snowflake credits on the shared Metabase warehouse): the 5-min
-# auto-refresh skips that window and resumes with the first tick after 04:30. The dashboard keeps
+# Every 30 min in the day (was 5 min; REFRESH_SECONDS overrides). Night pause 23:00-04:30 IST
+# (Snowflake credits on the shared Metabase warehouse): the auto-refresh skips that window and
+# resumes with the first tick after 04:30. The dashboard keeps
 # serving the last cache, and POST /api/refresh still works. FORCE_NIGHT=1 disables the pause.
+REFRESH_SECONDS = int(os.environ.get("REFRESH_SECONDS", "1800"))
+
+
 def _night_pause() -> bool:
     if os.environ.get("FORCE_NIGHT") == "1":
         return False
@@ -70,7 +74,7 @@ def _bg_refresh():
     while True:
         if not _night_pause():
             _refresh(6)
-        time.sleep(300)
+        time.sleep(REFRESH_SECONDS)
 
 
 _thread = threading.Thread(target=_bg_refresh, daemon=True)
@@ -539,7 +543,7 @@ async function loadFeed() {
     populateDemoSelect();
     const t = feedData.last_refresh;
     if (t) {
-      document.getElementById('refresh-time').textContent = 'Last refresh: ' + new Date(t+'Z').toLocaleTimeString() + ' · Auto-refreshes every 5 min';
+      document.getElementById('refresh-time').textContent = 'Last refresh: ' + new Date(t+'Z').toLocaleTimeString() + ' · Data refreshes every 30 min (paused 23:00-04:30 IST)';
       document.getElementById('refresh-time').style.background = '';
     } else if (!allIncidents.length) {
       document.getElementById('refresh-time').textContent = '⏳ First load — fetching from Metabase in background...';
