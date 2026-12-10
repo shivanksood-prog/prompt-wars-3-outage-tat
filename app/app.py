@@ -4,7 +4,7 @@ import os
 import json
 import time
 import threading
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from fastapi import FastAPI, Request, Query
 from fastapi.responses import HTMLResponse
@@ -55,9 +55,21 @@ def _refresh(lookback_hours: int = 6):
 
 
 # ── Background refresh thread ──
+# Night pause 23:00-04:30 IST (Snowflake credits on the shared Metabase warehouse): the 5-min
+# auto-refresh skips that window and resumes with the first tick after 04:30. The dashboard keeps
+# serving the last cache, and POST /api/refresh still works. FORCE_NIGHT=1 disables the pause.
+def _night_pause() -> bool:
+    if os.environ.get("FORCE_NIGHT") == "1":
+        return False
+    ist = datetime.utcnow() + timedelta(hours=5, minutes=30)   # server clock is UTC on Railway
+    m = ist.hour * 60 + ist.minute
+    return m >= 23 * 60 or m < 4 * 60 + 30
+
+
 def _bg_refresh():
     while True:
-        _refresh(6)
+        if not _night_pause():
+            _refresh(6)
         time.sleep(300)
 
 
