@@ -22,5 +22,5 @@ PRIMARY_SPLITTER_MAX_DEVICES = 64     # Up to 64 = primary splitter (physical: 8
 CONCURRENT_ESCALATE_TO_OLT = 5       # 5+ concurrent incidents = likely OLT/backbone
 
 # Refresh
-REFRESH_INTERVAL_SEC = 300   # 5 min
+REFRESH_INTERVAL_SEC = 1800   # 30 min (app.py REFRESH_SECONDS; paused 23:00-04:30 IST)
 DEFAULT_LOOKBACK_HOURS = 6
